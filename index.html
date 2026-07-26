@@ -45,7 +45,7 @@
     border-bottom:1px solid var(--line);
     box-shadow:0 4px 20px -12px rgba(0,0,0,.15);
   }
-  .logo-img{height:38px; width:auto;}
+  .logo-img{height:48px; width:auto; filter:drop-shadow(0 1px 2px rgba(0,0,0,.08));}
   .btn-ghost-light{
     border:1.5px solid var(--black); color:var(--black); border-radius:100px;
     font-weight:600; font-size:.82rem; padding:.5rem 1.05rem; display:inline-flex; align-items:center; gap:.45rem;
@@ -141,8 +141,62 @@
   .concern-recap i{color:var(--red);}
 
   /* Step 4 — results */
-  .lead-greet{font-size:1rem; color:var(--gray); text-align:center; margin-bottom:1.5rem;}
+  .lead-greet{font-size:1rem; color:var(--gray); text-align:center; margin-bottom:1.25rem;}
   .lead-greet b{color:var(--black);}
+
+  .results-eyebrow{
+    font-weight:700; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--gray); display:flex; align-items:center; gap:.4rem; margin-bottom:.6rem;
+  }
+  .results-eyebrow i{color:var(--red);}
+
+  /* Before/After comparison slider */
+  .ba-slider{
+    position:relative; width:100%; aspect-ratio:4/3; max-width:420px; margin:0 auto 1.75rem;
+    border-radius:18px; overflow:hidden; box-shadow:0 24px 50px -28px rgba(0,0,0,.35);
+    border:1px solid var(--line); touch-action:pan-y;
+  }
+  .ba-imgs{position:absolute; inset:0;}
+  .ba-imgs img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; user-select:none; -webkit-user-drag:none;}
+  .ba-before-wrap{position:absolute; inset:0; clip-path:inset(0 50% 0 0);}
+  .ba-range{
+    position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize;
+    -webkit-appearance:none; appearance:none;
+  }
+  .ba-range::-webkit-slider-thumb{-webkit-appearance:none; width:100%; height:100%; background:transparent;}
+  .ba-range::-moz-range-thumb{width:38px; height:38px; background:transparent; border:none;}
+  .ba-range::-moz-range-track{background:transparent;}
+  .ba-handle{
+    position:absolute; top:0; bottom:0; left:50%; width:0; pointer-events:none;
+    transform:translateX(-50%);
+  }
+  .ba-handle::before{
+    content:""; position:absolute; top:0; bottom:0; left:0; width:2px; background:#fff;
+    box-shadow:0 0 0 1px rgba(0,0,0,.15);
+  }
+  .ba-handle .knob{
+    position:absolute; top:50%; left:0; transform:translate(-50%,-50%);
+    width:38px; height:38px; border-radius:50%; background:var(--red); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:1rem;
+    box-shadow:0 8px 18px -6px rgba(0,0,0,.5), 0 0 0 3px #fff;
+  }
+  .ba-label{
+    position:absolute; top:.75rem; font-size:.68rem; font-weight:800; letter-spacing:.08em;
+    text-transform:uppercase; color:#fff; background:rgba(10,10,10,.55); padding:.3rem .6rem;
+    border-radius:100px; pointer-events:none;
+  }
+  .ba-label.before-label{left:.75rem;}
+  .ba-label.after-label{right:.75rem;}
+  .ba-caption{text-align:center; font-size:.8rem; color:var(--gray); margin-top:-1.1rem; margin-bottom:1.75rem;}
+  .ba-caption i{color:var(--red);}
+
+  /* Hair gallery request fallback (no fabricated photos) */
+  .gallery-request{
+    background:var(--off); border:1px dashed var(--line); border-radius:16px;
+    padding:1.5rem; text-align:center; margin-bottom:1.75rem;
+  }
+  .gallery-request i.big{font-size:1.6rem; color:var(--red); margin-bottom:.5rem; display:block;}
+  .gallery-request p{font-size:.86rem; color:var(--gray); margin-bottom:1rem;}
   .treatment-card{
     background:var(--off); border-radius:14px; padding:1.15rem 1.1rem; height:100%;
     border-top:3px solid var(--red); transition:transform .18s ease, box-shadow .18s ease;
@@ -179,7 +233,7 @@
     background:var(--off); border-top:1px solid var(--line); padding:2rem 0 1.25rem;
     margin-top:5rem; text-align:center; color:var(--gray); font-size:.82rem;
   }
-  footer img{height:30px; margin-bottom:.75rem;}
+  footer img{height:40px; margin-bottom:.75rem; filter:drop-shadow(0 1px 2px rgba(0,0,0,.06));}
   footer a{color:var(--gray);}
   footer a:hover{color:var(--red);}
   footer .contact-line{margin-bottom:.4rem;}
@@ -285,6 +339,7 @@
       <button class="btn-link-back" id="startOver"><i class="bi bi-arrow-counterclockwise"></i> Start Over</button>
       <p class="step-title" id="resultsTitle">Your Matched Treatments</p>
       <p class="lead-greet" id="leadGreet"></p>
+      <div id="resultsGallery"></div>
       <div class="row g-3 mb-4" id="cardGrid"></div>
       <a id="mainWaBtn" href="#" target="_blank" rel="noopener" class="btn-whatsapp block">
         <i class="bi bi-whatsapp fs-5"></i> Confirm on WhatsApp
@@ -447,6 +502,8 @@
     document.getElementById('leadGreet').innerHTML =
       `Hi <b>${state.name}</b>, here's what we recommend for <b>${state.concern.label}</b>:`;
 
+    renderGallery();
+
     const grid = document.getElementById('cardGrid');
     grid.innerHTML = '';
     state.concern.treatments.forEach(t=>{
@@ -467,6 +524,52 @@
     document.getElementById('mainWaBtn').href = waLink(
       `Hi, I'm ${state.name} (${state.mobile}). I completed the Solution Finder for ${state.concern.label} and would like to book a consultation.`
     );
+  }
+
+  function renderGallery(){
+    const wrap = document.getElementById('resultsGallery');
+    if(state.group === 'skin'){
+      wrap.innerHTML = `
+        <p class="results-eyebrow"><i class="bi bi-camera-fill"></i> Real Patient Result — GloSkin</p>
+        <div class="ba-slider" id="baSlider">
+          <div class="ba-imgs">
+            <img src="https://adgrovalliyur.com/wp-content/uploads/2025/12/after1.jpg" alt="After GloSkin treatment">
+            <div class="ba-before-wrap" id="baBeforeWrap">
+              <img src="https://adgrovalliyur.com/wp-content/uploads/2025/12/before1.jpg" alt="Before GloSkin treatment">
+            </div>
+          </div>
+          <span class="ba-label before-label">Before</span>
+          <span class="ba-label after-label">After</span>
+          <div class="ba-handle" id="baHandle"><span class="knob"><i class="bi bi-arrows-expand"></i></span></div>
+          <input type="range" min="0" max="100" value="50" class="ba-range" id="baRange" aria-label="Drag to compare before and after">
+        </div>
+        <p class="ba-caption"><i class="bi bi-shield-check"></i> Actual GloSkin patient — drag to compare</p>`;
+      initBaSlider();
+    } else {
+      wrap.innerHTML = `
+        <p class="results-eyebrow"><i class="bi bi-camera-fill"></i> Real Patient Results</p>
+        <div class="gallery-request">
+          <i class="bi bi-images big"></i>
+          <p class="mb-2 fw-bold" style="color:var(--black);">See real before &amp; after hair transformations</p>
+          <p>Our hair transformation gallery is shared directly on request — message us on WhatsApp and we'll send matching patient results for ${state.concern.label}.</p>
+          <a href="${waLink(`Hi, I'm ${state.name} (${state.mobile}). Could you share real before/after photos for ${state.concern.label}?`)}"
+             target="_blank" rel="noopener" class="btn-whatsapp sm" style="width:auto; display:inline-flex;">
+            <i class="bi bi-whatsapp"></i> Request Photos on WhatsApp
+          </a>
+        </div>`;
+    }
+  }
+
+  function initBaSlider(){
+    const range = document.getElementById('baRange');
+    const beforeWrap = document.getElementById('baBeforeWrap');
+    const handle = document.getElementById('baHandle');
+    function update(val){
+      beforeWrap.style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+      handle.style.left = val + '%';
+    }
+    update(range.value);
+    range.addEventListener('input', ()=>update(range.value));
   }
 
   // ================= 3D TILT ON WIZARD CARD ================= 
